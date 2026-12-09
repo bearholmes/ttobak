@@ -10,8 +10,10 @@ models/
 *.mlmodelc/
 *.wav
 
-# CrispASR 빌드 산출 dylib (ttobak-stt/build.rs가 채웁니다)
-/src-tauri/frameworks/
+# CrispASR 빌드 산출 dylib (ttobak-stt/build.rs가 채웁니다).
+# placeholder는 신선한 체크아웃에서 Tauri 리소스 글로브 검증을 통과시키기 위한 빈 라이브러리입니다.
+src-tauri/frameworks/*.dylib
+!/src-tauri/frameworks/placeholder.dylib
 
 # macOS & IDE
 .DS_Store
