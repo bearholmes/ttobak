@@ -6,5 +6,9 @@
     <true/>
     <key>com.apple.security.network.client</key>
     <true/>
+    <!-- CrispASR 동적 라이브러리 로드를 위해 라이브러리 검증 비활성화.
+         ad-hoc 서명 배포 전제이며, Developer ID 서명으로 전환하면 제거할 수 있습니다. -->
+    <key>com.apple.security.cs.disable-library-validation</key>
+    <true/>
 </dict>
 </plist>

@@ -21,7 +21,7 @@ pub const TOKENIZER_URL: &str =
 #[derive(Debug, Clone)]
 pub struct ModelFiles {
     pub variant: ModelVariant,
-    pub whisper_bin: PathBuf,
+    pub model_bin: PathBuf,
     pub silero_onnx: PathBuf,
     pub tokenizer_json: PathBuf,
 }
@@ -38,14 +38,14 @@ impl ModelFiles {
     pub fn in_dir(models_dir: &Path, variant: ModelVariant) -> Self {
         Self {
             variant,
-            whisper_bin: models_dir.join(variant.filename()),
+            model_bin: models_dir.join(variant.filename()),
             silero_onnx: models_dir.join(SILERO_VAD_FILENAME),
             tokenizer_json: models_dir.join(TOKENIZER_FILENAME),
         }
     }
 
     pub fn are_core_models_present(&self) -> bool {
-        let whisper_ok = std::fs::metadata(&self.whisper_bin)
+        let whisper_ok = std::fs::metadata(&self.model_bin)
             .map(|m| m.len() >= self.variant.min_valid_bytes())
             .unwrap_or(false);
         let vad_ok = std::fs::metadata(&self.silero_onnx)
@@ -55,7 +55,7 @@ impl ModelFiles {
     }
 }
 
-/// 선택된 모델 사양(`Fp16` 또는 `Q8_0`)과 공통 에셋(`silero_vad_v6.onnx`, `tokenizer.json`)을 이어받기 방식으로 내려받습니다.
+/// 선택된 모델 사양과 공통 에셋(`silero_vad_v6.onnx`, `tokenizer.json`)을 이어받기 방식으로 내려받습니다.
 pub async fn ensure_all_models_downloaded<F>(
     models_dir: &Path,
     variant: ModelVariant,
@@ -100,8 +100,8 @@ where
         .await?;
     }
 
-    // 3. 선택된 Whisper / batisay-ko-base 모델 다운로드
-    let whisper_ok = fs::metadata(&files.whisper_bin)
+    // 3. 선택된 Whisper / Cohere Transcribe 2 모델 다운로드
+    let whisper_ok = fs::metadata(&files.model_bin)
         .await
         .map(|m| m.len() >= variant.min_valid_bytes())
         .unwrap_or(false);
@@ -109,13 +109,17 @@ where
         let stage_msg = match variant {
             ModelVariant::Fp16 => "Whisper large-v3-turbo 표준(FP16) 모델 다운로드 중",
             ModelVariant::Q8_0 => "Whisper large-v3-turbo 경량(Q8_0) 모델 다운로드 중",
-            ModelVariant::BatisayKoBase => "batisay-ko-base 표준(FP16) 모델 다운로드 중",
-            ModelVariant::BatisayKoBaseQ5_0 => "batisay-ko-base 경량(Q5_0) 모델 다운로드 중",
+            ModelVariant::CohereTranscribe2NanoQ8_0 => {
+                "Cohere Transcribe 2 Nano(Q8_0) 모델 다운로드 중"
+            }
+            ModelVariant::CohereTranscribe2Q8_0 => {
+                "Cohere Transcribe 2(Q8_0) 모델 다운로드 중"
+            }
         };
         download_with_resume(
             &client,
             variant.download_url(),
-            &files.whisper_bin,
+            &files.model_bin,
             None,
             stage_msg,
             &mut on_progress,

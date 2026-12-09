@@ -60,20 +60,20 @@ const MODEL_VARIANT_OPTIONS: ModelVariantOption[] = [
     desc: "Q8_0 양자화 · 메모리 절약",
   },
   {
-    value: "batisay_ko_base",
-    group: "batisay-ko-base (한국어 특화)",
-    optionLabel: "batisay-ko-base · 표준 (1.62GB)",
-    shortLabel: "batisay-ko-base 표준",
-    sizeLabel: "1.62GB",
-    desc: "한국어 파인튜닝 · FP16 고품질",
+    value: "cohere_transcribe_2_nano_q8_0",
+    group: "Cohere Transcribe 2 (선택)",
+    optionLabel: "Cohere Nano · Q8 (504MB)",
+    shortLabel: "Cohere Nano",
+    sizeLabel: "504MB",
+    desc: "450M · 경량·고속 · 한국어/영어",
   },
   {
-    value: "batisay_ko_base_q5_0",
-    group: "batisay-ko-base (한국어 특화)",
-    optionLabel: "batisay-ko-base · 경량 Q5 (574MB)",
-    shortLabel: "batisay-ko-base 경량",
-    sizeLabel: "574MB",
-    desc: "한국어 파인튜닝 · Q5_0 초경량",
+    value: "cohere_transcribe_2_q8_0",
+    group: "Cohere Transcribe 2 (선택)",
+    optionLabel: "Cohere Transcribe 2 · Q8 (2.31GB)",
+    shortLabel: "Cohere Transcribe 2",
+    sizeLabel: "2.31GB",
+    desc: "2B · 최고 정확도 · 한영 혼용 강점",
   },
 ];
 
@@ -370,6 +370,7 @@ export const SettingsWindow: React.FC<Props> = ({ snapshot }) => {
   const storage = snapshot.model_storage;
   const appUpdate = snapshot.app_update;
   const currentVariant: ModelVariant = snapshot.config.model_variant ?? "fp16";
+  const isCohereVariant = currentVariant.startsWith("cohere");
   const currentVariantMeta = getModelVariantOption(currentVariant);
   const variantSizeLabel = currentVariantMeta.sizeLabel;
   const variantStorageMap = new Map(
@@ -957,6 +958,14 @@ export const SettingsWindow: React.FC<Props> = ({ snapshot }) => {
                 </div>
               </div>
             </div>
+
+            {isCohereVariant && (
+              <div className="cohere-keyword-note">
+                현재 Cohere Transcribe 모델을 사용 중이라 용어 사전 프롬프트가
+                적용되지 않습니다. 등록한 용어는 Whisper 모델을 선택했을 때만
+                인식에 반영됩니다.
+              </div>
+            )}
 
             {/* 단어 입력 및 등록 목록 */}
             <div className="keywords-box">

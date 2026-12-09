@@ -1422,6 +1422,17 @@ kbd {
   color: var(--green-ok);
 }
 
+.cohere-keyword-note {
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--royal-indigo);
+  border-radius: 9px;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+
 .keywords-box {
   background: var(--surface);
   border: 1px solid var(--border-subtle);

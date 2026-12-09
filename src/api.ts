@@ -41,8 +41,8 @@ const FALLBACK_SNAPSHOT: AppSnapshot = {
     variants: [
       { variant: "fp16", installed: true, bytes: 1624555275 },
       { variant: "q8_0", installed: false, bytes: 0 },
-      { variant: "batisay_ko_base", installed: false, bytes: 0 },
-      { variant: "batisay_ko_base_q5_0", installed: false, bytes: 0 },
+      { variant: "cohere_transcribe_2_nano_q8_0", installed: false, bytes: 0 },
+      { variant: "cohere_transcribe_2_q8_0", installed: false, bytes: 0 },
     ],
     total_bytes: 1628200000,
   },

@@ -24,7 +24,10 @@ export interface ShortcutConfig {
 }
 
 export type ModelVariant =
-  "fp16" | "q8_0" | "batisay_ko_base" | "batisay_ko_base_q5_0";
+  | "fp16"
+  | "q8_0"
+  | "cohere_transcribe_2_nano_q8_0"
+  | "cohere_transcribe_2_q8_0";
 
 export type ModelDeleteTarget = ModelVariant | "all";
 

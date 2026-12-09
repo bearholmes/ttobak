@@ -17,6 +17,14 @@ sha2.workspace = true
 hex.workspace = true
 ort = "2.0.0-rc.15"
 whisper-rs = { version = "0.16.0", features = ["metal", "tracing_backend"] }
+# Cohere Transcribe 2 GGUF 전용 엔진 (cmake로 libcrispasr를 빌드해 동적 링킹합니다.
+# 실행 시 필요한 dylib 복사·rpath는 build.rs와 src-tauri/build.rs가 처리합니다)
+crispasr = { git = "https://github.com/CrispStrobe/CrispASR", rev = "ebfae7066adf3f0113445d12dcd5e89a84e6a6a9", features = ["metal"] }
+# build.rs가 DEP_CRISPASR_LIBDIR로 빌드 산출 경로를 받기 위한 직접 의존성입니다 (링크 용도 아님).
+crispasr-sys = { git = "https://github.com/CrispStrobe/CrispASR", rev = "ebfae7066adf3f0113445d12dcd5e89a84e6a6a9", features = ["metal"] }
 tokenizers = { version = "0.21.4", default-features = false, features = ["fancy-regex"] }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream"] }
 futures-util = "0.3"
+
+[dev-dependencies]
+hound = "3.5"

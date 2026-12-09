@@ -91,7 +91,18 @@ impl ShortcutConfig {
     }
 }
 
-/// 온디바이스 Whisper 모델 사양
+/// 제거된 batisay 모델의 구 설정값 (설정 마이그레이션용)
+pub const LEGACY_MODEL_VARIANT_NAMES: [&str; 2] =
+    ["batisay_ko_base", "batisay_ko_base_q5_0"];
+
+/// 제거된 batisay 모델의 디스크 파일명 (고아 파일 정리용)
+pub const LEGACY_MODEL_FILENAMES: [&str; 3] = [
+    "ggml-batisay-ko-base.bin",
+    "ggml-batisay-ko-base-q5_0.bin",
+    "ggml-batisay-ko-base-q4_0.bin",
+];
+
+/// 온디바이스 음성 인식 모델 사양 (Whisper 기본 라인업 + Cohere Transcribe 2 선택형)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ModelVariant {
@@ -100,27 +111,36 @@ pub enum ModelVariant {
     Fp16,
     /// Whisper large-v3-turbo 경량 Q8_0 (`ggml-large-v3-turbo-q8_0.bin`, ~874MB)
     Q8_0,
-    /// 한국어 파인튜닝: batiai/batisay-ko-base 표준 FP16 (`ggml-batisay-ko-base.bin`, ~1.62GB)
-    BatisayKoBase,
-    /// 한국어 파인튜닝: batiai/batisay-ko-base 경량 Q5_0 (`ggml-batisay-ko-base-q5_0.bin`, ~574MB)
-    #[serde(rename = "batisay_ko_base_q5_0")]
-    BatisayKoBaseQ5_0,
+    /// 선택형: Cohere Transcribe 2 Nano Q8_0 GGUF (`cohere-transcribe-2-nano-q8_0.gguf`, ~504MB)
+    #[serde(rename = "cohere_transcribe_2_nano_q8_0")]
+    CohereTranscribe2NanoQ8_0,
+    /// 선택형: Cohere Transcribe 2 (2B) Q8_0 GGUF (`cohere-transcribe-2-q8_0.gguf`, ~2.31GB)
+    #[serde(rename = "cohere_transcribe_2_q8_0")]
+    CohereTranscribe2Q8_0,
 }
 
 impl ModelVariant {
     pub const ALL: [ModelVariant; 4] = [
         ModelVariant::Fp16,
         ModelVariant::Q8_0,
-        ModelVariant::BatisayKoBase,
-        ModelVariant::BatisayKoBaseQ5_0,
+        ModelVariant::CohereTranscribe2NanoQ8_0,
+        ModelVariant::CohereTranscribe2Q8_0,
     ];
+
+    /// Cohere Transcribe 2 계열(GGUF/CrispASR 엔진) 모델인지 여부
+    pub fn is_cohere_transcribe(&self) -> bool {
+        matches!(
+            self,
+            ModelVariant::CohereTranscribe2NanoQ8_0 | ModelVariant::CohereTranscribe2Q8_0
+        )
+    }
 
     pub fn filename(&self) -> &'static str {
         match self {
             ModelVariant::Fp16 => "ggml-large-v3-turbo.bin",
             ModelVariant::Q8_0 => "ggml-large-v3-turbo-q8_0.bin",
-            ModelVariant::BatisayKoBase => "ggml-batisay-ko-base.bin",
-            ModelVariant::BatisayKoBaseQ5_0 => "ggml-batisay-ko-base-q5_0.bin",
+            ModelVariant::CohereTranscribe2NanoQ8_0 => "cohere-transcribe-2-nano-q8_0.gguf",
+            ModelVariant::CohereTranscribe2Q8_0 => "cohere-transcribe-2-q8_0.gguf",
         }
     }
 
@@ -128,8 +148,10 @@ impl ModelVariant {
         match self {
             ModelVariant::Fp16 => "whisper-large-v3-turbo (FP16 · Metal)",
             ModelVariant::Q8_0 => "whisper-large-v3-turbo (Q8_0 경량 · Metal)",
-            ModelVariant::BatisayKoBase => "batisay-ko-base (표준 · Metal)",
-            ModelVariant::BatisayKoBaseQ5_0 => "batisay-ko-base (Q5_0 경량 · Metal)",
+            ModelVariant::CohereTranscribe2NanoQ8_0 => {
+                "cohere-transcribe-2-nano (Q8_0 경량 · Metal)"
+            }
+            ModelVariant::CohereTranscribe2Q8_0 => "cohere-transcribe-2 (Q8_0 · Metal)",
         }
     }
 
@@ -141,11 +163,11 @@ impl ModelVariant {
             ModelVariant::Q8_0 => {
                 "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q8_0.bin"
             }
-            ModelVariant::BatisayKoBase => {
-                "https://huggingface.co/batiai/batisay-ko-base/resolve/main/ggml-batisay-ko-base.bin"
+            ModelVariant::CohereTranscribe2NanoQ8_0 => {
+                "https://huggingface.co/cstr/cohere-transcribe-2.0-nano-GGUF/resolve/main/cohere-transcribe-2-nano-q8_0.gguf"
             }
-            ModelVariant::BatisayKoBaseQ5_0 => {
-                "https://huggingface.co/batiai/batisay-ko-base/resolve/main/ggml-batisay-ko-base-q5_0.bin"
+            ModelVariant::CohereTranscribe2Q8_0 => {
+                "https://huggingface.co/cstr/cohere-transcribe-2.0-GGUF/resolve/main/cohere-transcribe-2-q8_0.gguf"
             }
         }
     }
@@ -154,8 +176,8 @@ impl ModelVariant {
         match self {
             ModelVariant::Fp16 => 1_500_000_000,
             ModelVariant::Q8_0 => 800_000_000,
-            ModelVariant::BatisayKoBase => 1_500_000_000,
-            ModelVariant::BatisayKoBaseQ5_0 => 500_000_000,
+            ModelVariant::CohereTranscribe2NanoQ8_0 => 450_000_000,
+            ModelVariant::CohereTranscribe2Q8_0 => 2_000_000_000,
         }
     }
 
@@ -163,8 +185,8 @@ impl ModelVariant {
         match self {
             ModelVariant::Fp16 => "~1.62GB",
             ModelVariant::Q8_0 => "~874MB",
-            ModelVariant::BatisayKoBase => "~1.62GB",
-            ModelVariant::BatisayKoBaseQ5_0 => "~574MB",
+            ModelVariant::CohereTranscribe2NanoQ8_0 => "~504MB",
+            ModelVariant::CohereTranscribe2Q8_0 => "~2.31GB",
         }
     }
 }
@@ -510,9 +532,10 @@ pub struct ModelStorageInfo {
 pub enum ModelDeleteTarget {
     Fp16,
     Q8_0,
-    BatisayKoBase,
-    #[serde(rename = "batisay_ko_base_q5_0")]
-    BatisayKoBaseQ5_0,
+    #[serde(rename = "cohere_transcribe_2_nano_q8_0")]
+    CohereTranscribe2NanoQ8_0,
+    #[serde(rename = "cohere_transcribe_2_q8_0")]
+    CohereTranscribe2Q8_0,
     All,
 }
 
@@ -521,8 +544,12 @@ impl ModelDeleteTarget {
         match self {
             ModelDeleteTarget::Fp16 => Some(ModelVariant::Fp16),
             ModelDeleteTarget::Q8_0 => Some(ModelVariant::Q8_0),
-            ModelDeleteTarget::BatisayKoBase => Some(ModelVariant::BatisayKoBase),
-            ModelDeleteTarget::BatisayKoBaseQ5_0 => Some(ModelVariant::BatisayKoBaseQ5_0),
+            ModelDeleteTarget::CohereTranscribe2NanoQ8_0 => {
+                Some(ModelVariant::CohereTranscribe2NanoQ8_0)
+            }
+            ModelDeleteTarget::CohereTranscribe2Q8_0 => {
+                Some(ModelVariant::CohereTranscribe2Q8_0)
+            }
             ModelDeleteTarget::All => None,
         }
     }
@@ -655,6 +682,12 @@ impl AppPaths {
             let _ = fs::remove_file(legacy_stats);
         }
 
+        // 제거된 batisay 모델의 잔여 파일이 있으면 정리 (본체 + 다운로드 파편)
+        for name in LEGACY_MODEL_FILENAMES {
+            let _ = fs::remove_file(models_dir.join(name));
+            let _ = fs::remove_file(models_dir.join(format!("{name}.part")));
+        }
+
         Ok(Self {
             root_dir,
             models_dir,
@@ -666,6 +699,7 @@ impl AppPaths {
     pub fn load_config(&self) -> AppConfig {
         fs::read_to_string(&self.config_file)
             .ok()
+            .map(|raw| migrate_legacy_model_variant_json(&raw))
             .and_then(|raw| serde_json::from_str(&raw).ok())
             .unwrap_or_default()
     }
@@ -675,6 +709,24 @@ impl AppPaths {
         fs::write(&self.config_file, json)?;
         Ok(())
     }
+}
+
+/// 제거된 모델 variant가 담긴 구 설정 JSON을 기본값으로 치환합니다.
+/// 이 전처리가 없으면 enum 역직렬화 실패로 단축키·용어 사전까지 통째로 초기화됩니다.
+fn migrate_legacy_model_variant_json(raw: &str) -> String {
+    let Ok(mut value) = serde_json::from_str::<serde_json::Value>(raw) else {
+        return raw.to_string();
+    };
+    if let Some(obj) = value.as_object_mut() {
+        if let Some(current) = obj.get("model_variant").and_then(|v| v.as_str()) {
+            if LEGACY_MODEL_VARIANT_NAMES.contains(&current) {
+                if let Ok(replacement) = serde_json::to_value(ModelVariant::default()) {
+                    obj.insert("model_variant".to_string(), replacement);
+                }
+            }
+        }
+    }
+    value.to_string()
 }
 
 /// 쉼표 구분 자주 쓰는 말 파싱 유틸리티
@@ -717,27 +769,68 @@ mod tests {
         assert_eq!(ModelVariant::Q8_0.size_label(), "~874MB");
 
         assert_eq!(
-            ModelVariant::BatisayKoBase.filename(),
-            "ggml-batisay-ko-base.bin"
+            ModelVariant::CohereTranscribe2NanoQ8_0.filename(),
+            "cohere-transcribe-2-nano-q8_0.gguf"
         );
-        assert_eq!(ModelVariant::BatisayKoBase.size_label(), "~1.62GB");
+        assert_eq!(ModelVariant::CohereTranscribe2NanoQ8_0.size_label(), "~504MB");
         assert_eq!(
-            ModelVariant::BatisayKoBase.download_url(),
-            "https://huggingface.co/batiai/batisay-ko-base/resolve/main/ggml-batisay-ko-base.bin"
-        );
-        assert_eq!(
-            ModelVariant::BatisayKoBaseQ5_0.filename(),
-            "ggml-batisay-ko-base-q5_0.bin"
-        );
-        assert_eq!(ModelVariant::BatisayKoBaseQ5_0.size_label(), "~574MB");
-        assert_eq!(
-            serde_json::to_string(&ModelVariant::BatisayKoBase).unwrap(),
-            "\"batisay_ko_base\""
+            ModelVariant::CohereTranscribe2NanoQ8_0.download_url(),
+            "https://huggingface.co/cstr/cohere-transcribe-2.0-nano-GGUF/resolve/main/cohere-transcribe-2-nano-q8_0.gguf"
         );
         assert_eq!(
-            serde_json::to_string(&ModelVariant::BatisayKoBaseQ5_0).unwrap(),
-            "\"batisay_ko_base_q5_0\""
+            ModelVariant::CohereTranscribe2Q8_0.filename(),
+            "cohere-transcribe-2-q8_0.gguf"
         );
+        assert_eq!(ModelVariant::CohereTranscribe2Q8_0.size_label(), "~2.31GB");
+        assert_eq!(
+            serde_json::to_string(&ModelVariant::CohereTranscribe2NanoQ8_0).unwrap(),
+            "\"cohere_transcribe_2_nano_q8_0\""
+        );
+        assert_eq!(
+            serde_json::to_string(&ModelVariant::CohereTranscribe2Q8_0).unwrap(),
+            "\"cohere_transcribe_2_q8_0\""
+        );
+        assert!(ModelVariant::CohereTranscribe2NanoQ8_0.is_cohere_transcribe());
+        assert!(ModelVariant::CohereTranscribe2Q8_0.is_cohere_transcribe());
+        assert!(!ModelVariant::Fp16.is_cohere_transcribe());
+        assert!(!ModelVariant::Q8_0.is_cohere_transcribe());
+    }
+
+    #[test]
+    fn test_load_config_migrates_legacy_batisay_variant() {
+        let dir = std::env::temp_dir().join(format!(
+            "ttobak_cfg_migrate_test_{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let config_file = dir.join("config.json");
+        fs::write(
+            &config_file,
+            r#"{
+                "shortcut": { "kind": { "type": "fn_key" }, "hold_ms": 500 },
+                "launch_at_login": true,
+                "keywords_raw": "또박, 회의",
+                "first_notice_accepted": true,
+                "model_variant": "batisay_ko_base_q5_0"
+            }"#,
+        )
+        .unwrap();
+
+        let paths = AppPaths {
+            root_dir: dir.clone(),
+            models_dir: dir.clone(),
+            temp_recordings_dir: dir.clone(),
+            config_file,
+        };
+        let loaded = paths.load_config();
+        // 제거된 variant는 기본값으로 치환되지만 나머지 설정은 보존되어야 합니다.
+        assert_eq!(loaded.model_variant, ModelVariant::Fp16);
+        assert_eq!(loaded.keywords_raw, "또박, 회의");
+        assert!(loaded.launch_at_login);
+        assert_eq!(loaded.shortcut.hold_ms, 500);
+
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -827,7 +920,7 @@ mod tests {
 
         fs::write(dir.join(ModelVariant::Fp16.filename()), vec![1u8; 1024]).unwrap();
         fs::write(
-            dir.join(ModelVariant::BatisayKoBaseQ5_0.filename()),
+            dir.join(ModelVariant::CohereTranscribe2NanoQ8_0.filename()),
             vec![3u8; 2048],
         )
         .unwrap();
@@ -839,13 +932,13 @@ mod tests {
             .iter()
             .find(|v| v.variant == ModelVariant::Fp16)
             .unwrap();
-        let batisay_q5_info = info
+        let cohere_nano_info = info
             .variants
             .iter()
-            .find(|v| v.variant == ModelVariant::BatisayKoBaseQ5_0)
+            .find(|v| v.variant == ModelVariant::CohereTranscribe2NanoQ8_0)
             .unwrap();
         assert_eq!(fp16_info.bytes, 1024);
-        assert_eq!(batisay_q5_info.bytes, 2048);
+        assert_eq!(cohere_nano_info.bytes, 2048);
         assert_eq!(info.total_bytes, 3584);
 
         delete_models_in_dir(&dir, ModelDeleteTarget::Fp16).unwrap();
@@ -859,7 +952,7 @@ mod tests {
         // 다른 모델이 남아있으면 공용 VAD 파일은 보존
         assert_eq!(after_one.total_bytes, 2560);
 
-        delete_models_in_dir(&dir, ModelDeleteTarget::BatisayKoBaseQ5_0).unwrap();
+        delete_models_in_dir(&dir, ModelDeleteTarget::CohereTranscribe2NanoQ8_0).unwrap();
         let after_all = inspect_models_dir(&dir);
         assert_eq!(after_all.total_bytes, 0);
 

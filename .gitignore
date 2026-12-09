@@ -10,6 +10,9 @@ models/
 *.mlmodelc/
 *.wav
 
+# CrispASR 빌드 산출 dylib (ttobak-stt/build.rs가 채웁니다)
+/src-tauri/frameworks/
+
 # macOS & IDE
 .DS_Store
 .idea/
